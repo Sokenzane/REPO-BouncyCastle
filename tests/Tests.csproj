@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <NuGetAudit>false</NuGetAudit>
+    <Authors>Sokenzane</Authors>
+    <REPOManagedDir Condition="'$(REPOManagedDir)' == ''">H:\Games\Steam\steamapps\common\REPO\REPO_Data\Managed</REPOManagedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/Rules.cs" Link="Rules.cs" />
+    <Compile Include="../src/Wire.cs" Link="Wire.cs" />
+    <Reference Include="Photon3Unity3D" HintPath="$(REPOManagedDir)\Photon3Unity3D.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(REPOManagedDir)\UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>

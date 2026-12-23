@@ -1,0 +1,10 @@
+{
+  "name": "BouncyCastle",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/Sokenzane/REPO-BouncyCastle",
+  "description": "Hold E on a tiny castle to jump inside. Bounce with friends while someone carries you through the level. Monsters hear the fun and can pop your ride. Everyone needs the mod.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2100",
+    "Zehs-REPOLib-4.5.2"
+  ]
+}

@@ -41,7 +41,9 @@ namespace BouncyCastle
         bool unavailable, contact;
         Vector3 velocity;
         Enemy claw;
-        bool started, removed;
+        bool started, removed, wobbling;
+        float wobbleAt, wobbleSide = 1;
+        Transform vinyl;
         float shape = -1, displayAir = -1;
         Condition seen;
         int patchCount;
@@ -54,7 +56,8 @@ namespace BouncyCastle
             equip = GetComponent<ItemEquippable>();
             grab = GetComponent<PhysGrabObject>();
             Box = transform.Find("CastleCollider").GetComponent<BoxCollider>();
-            skin = new Model.Skin(transform.Find("Vinyl"), "Castle");
+            vinyl = transform.Find("Vinyl");
+            skin = new Model.Skin(vinyl, "Castle");
         }
 
         void Start()
@@ -110,6 +113,27 @@ namespace BouncyCastle
             if (hiss) hiss.Stop();
         }
 
+        internal void StartWobble()
+        {
+            wobbling = true;
+            wobbleAt = Time.time;
+            wobbleSide = -wobbleSide;
+        }
+
+        // The vinyl rocks and settles like jelly. Colliders stay still, so nobody is thrown through a wall.
+        void Wobble()
+        {
+            if (!wobbling) return;
+            float t = Time.time-wobbleAt;
+            wobbling = t < 1.4f;
+            float fade = wobbling ? Mathf.Exp(-3.2f*t)*(1-t/1.4f) : 0;
+            float side = wobbleSide*fade*Mathf.Sin(17*t), front = fade*Mathf.Sin(13*t);
+            vinyl.localRotation = Quaternion.Euler(9*front,0,16*side);
+            float squash = .14f*fade*Mathf.Sin(21*t);
+            vinyl.localScale = new Vector3(1-squash*.5f,1+squash,1-squash*.5f);
+            Room.Sway(ModConfig.Shaking.Value ? new Vector3(1.6f*front,0,2.4f*side) : Vector3.zero);
+        }
+
         void ReadSettings()
         {
             Strength = ModConfig.Strength.Value;
@@ -141,6 +165,7 @@ namespace BouncyCastle
                 Box.size = size;
                 Box.center = Vector3.up*(size.y/2-CastlePrefab.HalfHeight);
             }
+            Wobble();
             bool leaking = Pressure.State == Condition.Leaking;
             Room.Update(a, Inside == this, leaking);
             if (leaking && Time.time >= quietUntil)

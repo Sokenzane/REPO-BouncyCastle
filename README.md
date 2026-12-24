@@ -17,7 +17,7 @@ Every player needs the mod, in the same version. The host's settings are used.
 
 ## Air, monsters and repairs
 
-The air bar shows what is left. A full castle lasts two minutes with people inside. Aim at it from outside and **tap E** to pump, 5% per tap. An empty castle also refills by itself in a minute.
+The air bar shows what is left and hides while the castle is full. A full castle lasts two minutes with people inside. Aim at it from outside and **tap E** to pump, 5% per tap. An empty castle also refills by itself in a minute.
 
 Monsters within 12 m hear an occupied castle, and one that stays beside it for 2 seconds claws a hole in it. Shots, explosions, melee hits and hard throws can puncture it too. **Hold E for 4 seconds** from outside to patch the hole.
 

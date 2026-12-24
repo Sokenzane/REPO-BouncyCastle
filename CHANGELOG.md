@@ -1,6 +1,19 @@
 # Changelog
 
+[1.0.1](#101---2026-12-24)
 [1.0.0](#100---2026-12-23)
+
+## [1.0.1] - 2026-12-24
+
+### Changed
+
+- The on-screen display now uses the game's font, without the black banner. The hold circle fills up around the crosshair while you press the key.
+- The air bar is thinner and hides while the castle is full. Each pump stroke flashes on it.
+- Prompts show your own interact key.
+
+### Fixed
+
+- Shaking or throwing the castle was too weak to notice. It now wobbles for everyone around it, and the room sways harder for the players inside.
 
 ## [1.0.0] - 2026-12-23
 

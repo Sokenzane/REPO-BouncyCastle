@@ -185,6 +185,8 @@ namespace BouncyCastle
             });
         }
 
+        internal void Sway(Vector3 angles) => visuals.localRotation = Quaternion.Euler(angles);
+
         internal void Land(Vector3 world, float speed) => skin.Land(world-Origin,speed);
 
         internal void Update(float air, bool visible, bool alarm)

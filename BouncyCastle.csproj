@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>BouncyCastle</AssemblyName>
     <RootNamespace>BouncyCastle</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -67,7 +67,7 @@
   <!-- Thunderstore AI disclosure (wiki: "LLMs and AI-generated files"). -->
   <ItemGroup>
     <AssemblyMetadata Include="AI_Assisted_Creation" Value="This assembly was partially or fully created with the assistance of Generative AI." />
-    <AssemblyMetadata Include="AI_Model_Vendor" Value="OpenAI (GPT-6.3 Astra, code, texts and 3D); Anthropic (Claude, design document, icon and review)" />
+    <AssemblyMetadata Include="AI_Model_Vendor" Value="OpenAI (GPT-6.3 Astra, code, texts and 3D); Anthropic (Claude, design document, on-screen display, icon and review)" />
   </ItemGroup>
 
 </Project>

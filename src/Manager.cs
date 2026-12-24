@@ -48,17 +48,16 @@ namespace BouncyCastle
         float held, nextWalk, refreshAt;
         static int consumedFrame = -1;
         const float TapTime = .3f;
-        string prompt, airLabel;
-        int airShown = -1;
-        bool airFrench;
+        readonly Hud hud = new Hud();
+        string prompt, pump;
         CastleItem gauge;
-        GUIStyle style;
         bool french;
 
         void OnEnable() => PhotonNetwork.AddCallbackTarget(this);
         void OnDisable()
         {
             ResetHold();
+            hud.Hide();
             PhotonNetwork.RemoveCallbackTarget(this);
             EvacuateAll();
         }
@@ -283,7 +282,7 @@ namespace BouncyCastle
 
         void Update()
         {
-            prompt = null;
+            prompt = pump = null;
             gauge = null;
             fade = Mathf.Max(0,fade-Time.unscaledDeltaTime);
             if (round != RoundDirector.instance)
@@ -342,11 +341,12 @@ namespace BouncyCastle
             bool usable = TryAction(out var target,out var kind);
             gauge = Inside ? Inside : target;
             if (!usable) { ResetHold(); return; }
-            prompt = kind == ActionKind.Pump ? T("Tap E to pump it up","Tapote E pour le gonfler") :
-                kind == ActionKind.Enter ? target.Pressure.Pumpable ?
-                    T("Hold E to enter, tap E to pump","Maintiens E pour entrer, tapote E pour gonfler") :
-                    T("Hold E to enter","Maintiens E pour entrer") :
-                kind == ActionKind.Patch ? T("Hold E to patch","Maintiens E pour réparer") : T("Hold E to leave","Maintiens E pour sortir");
+            string key = Hud.InteractKey();
+            pump = kind == ActionKind.Pump || kind == ActionKind.Enter && target.Pressure.Pumpable ?
+                T($"Tap {key} to pump",$"Tapote {key} pour gonfler") : null;
+            prompt = kind == ActionKind.Enter ? T($"Hold {key} to enter",$"Maintiens {key} pour entrer") :
+                kind == ActionKind.Patch ? T($"Hold {key} to patch",$"Maintiens {key} pour réparer") :
+                kind == ActionKind.Leave ? T($"Hold {key} to leave",$"Maintiens {key} pour sortir") : null;
             if (!SemiFunc.InputHold(InputKey.Interact))
             {
                 // A quick tap is one pump stroke. A longer press was an entry the player gave up on.
@@ -413,56 +413,22 @@ namespace BouncyCastle
             focus = null; sent = false; held = 0;
         }
         internal static void Fade() => fade = .28f;
-        void DrawAir(CastleItem c, float x, float y)
+        void LateUpdate()
         {
-            float air = Mathf.Clamp01(c.Air), scale = Mathf.Clamp(Screen.height/1080f,.8f,2);
-            bool leaking = c.Pressure.State == Condition.Leaking;
-            int shown = Mathf.CeilToInt(air*100) + (leaking ? 1000 : 0);
-            if (shown != airShown || airFrench != French)
-            {
-                airShown = shown; airFrench = French;
-                airLabel = (leaking ? T("LEAK! AIR ","FUITE ! AIR ") : "AIR ") + Mathf.CeilToInt(air*100) + " %";
-            }
-            float w = 320*scale, h = 30*scale, edge = 3*scale;
-            GUI.color = new Color(.03f,.025f,.05f,.85f);
-            GUI.DrawTexture(new Rect(x-w/2,y,w,h),Texture2D.whiteTexture);
-            var color = air > .5f ? new Color(.2f,.62f,.27f) : air > .2f ? new Color(.78f,.5f,.08f) : new Color(.8f,.16f,.12f);
-            if (leaking && Mathf.Repeat(Time.unscaledTime,.5f) < .25f) color = new Color(1,.3f,.2f);
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(x-w/2+edge,y+edge,(w-2*edge)*air,h-2*edge),Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(x-w/2,y,w,h),airLabel,style);
+            if ((prompt == null && pump == null && !gauge) || Ending || !GameDirector.instance || GameDirector.instance.DisableInput ||
+                (MenuManager.instance && MenuManager.instance.currentMenuPage))
+            { hud.Hide(); return; }
+            // While the castle can take air, a short press is a pump stroke: the ring waits until it looks like a hold.
+            bool holding = focus && !sent && action != ActionKind.Pump && held > (focus.Pressure.Pumpable ? TapTime*.5f : 0);
+            hud.Show(transform,prompt,pump,holding ? held/Duration(action) : 0,gauge,Inside);
         }
 
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || (prompt == null && fade <= 0 && !gauge)) return;
+            if (Event.current.type != EventType.Repaint || fade <= 0) return;
             var saved = GUI.color;
-            float x = Screen.width*.5f, y = Screen.height*.56f;
-            style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            style.fontSize = Mathf.Clamp(Screen.height/55,14,30);
-            if (gauge && GameDirector.instance && !GameDirector.instance.DisableInput)
-                DrawAir(gauge,x,Inside ? Screen.height*.84f : y+76);
-            if (prompt != null)
-            {
-                float half = Mathf.Max(210,style.fontSize*14);
-                GUI.color = new Color(.03f,.025f,.05f,.85f);
-                GUI.DrawTexture(new Rect(x-half,y+25,2*half,42),Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(x-half,y+25,2*half,42),prompt,style);
-                if (action != ActionKind.Pump || !focus)
-                for (int i = 0; i < 40; i++)
-                {
-                    float angle = i*Mathf.PI/20;
-                    GUI.color = i < 40*held/Duration(action) ? Color.yellow : Color.gray;
-                    GUI.DrawTexture(new Rect(x+17*Mathf.Sin(angle)-1.5f,y-17*Mathf.Cos(angle)-1.5f,3,3),Texture2D.whiteTexture);
-                }
-            }
-            if (fade > 0)
-            {
-                GUI.color = new Color(.05f,.025f,.04f,Mathf.Clamp01(fade*5));
-                GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
-            }
+            GUI.color = new Color(.05f,.025f,.04f,Mathf.Clamp01(fade*5));
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
             GUI.color = saved;
         }
     }

@@ -168,12 +168,14 @@ namespace BouncyCastle
 
         static void Sway(CastleItem c)
         {
-            if (Inside == c && ModConfig.Shaking.Value) SemiFunc.CameraShake(.65f,.14f);
+            c.StartWobble();
+            if (Inside != c) Sound.Play(Cue.Boing,c.Position,.85f,.4f);
+            else if (ModConfig.Shaking.Value) SemiFunc.CameraShake(3,.35f);
             foreach (var pair in c.Riders)
             {
                 var a = Avatar(pair.Key);
                 if (a && (a.isTumbling ? Host : pair.Key == Local && ModConfig.Shaking.Value))
-                    Boost(c,pair.Key,Random.Range(.32f,.92f));
+                    Boost(c,pair.Key,Random.Range(.7f,1.2f));
             }
         }
 
@@ -189,6 +191,7 @@ namespace BouncyCastle
             Sound.Play(cue,c.Position);
             if (Inside == c) Sound.Play(cue,c.Room.Origin+Vector3.up*2);
             if (cue == Cue.Bang) Sound.Confetti(c.Position);
+            if (cue == Cue.Pump) Hud.Stroke(c);
         }
     }
 }

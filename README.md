@@ -81,7 +81,7 @@ Set `Language` in the "1. General" section to `English` (default), `French` or `
 <details>
 <summary>Host test menu (off by default)</summary>
 
-Turn on `DevMenuEnabled` and press Delete, or open it from the Sokenzane Dev Hub (F9). It can spawn a castle, change its air, puncture, burst, patch or shake it, and change the bounce strength.
+Turn on `DevMenuEnabled` and press Delete, or use the optional [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) (**F9**). It can spawn a castle, change its air, puncture, burst, patch or shake it, and change the bounce strength.
 
 </details>
 

@@ -1,8 +1,14 @@
 # Changelog
 
+[1.0.3](#103---2026-12-25)
 [1.0.2](#102---2026-12-25)
 [1.0.1](#101---2026-12-24)
 [1.0.0](#100---2026-12-23)
+
+## [1.0.3] - 2026-12-25
+
+### Changed
+- With [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) 1.8.0, the test commands are lines of its **F9** menu. Without it, the mod's own test menu works as before.
 
 ## [1.0.2] - 2026-12-25
 

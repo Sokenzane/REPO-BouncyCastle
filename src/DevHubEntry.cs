@@ -26,6 +26,18 @@ namespace BouncyCastle
             get => DevMenu.Instance != null && DevMenu.Instance.IsOpen;
             set { if (DevMenu.Instance != null) DevMenu.Instance.IsOpen = value; }
         }
+
+        // Read by the Dev Menu's F9 window. Optional members: an older Dev Menu ignores them.
+
+        /// <summary>Every test command (see DevCommand).</summary>
+        public static System.Collections.Generic.IEnumerable<System.Collections.Generic.Dictionary<string, object>> Commands =>
+            DevMenu.Instance ? DevMenu.Instance.Commands() : null;
+
+        /// <summary>Live facts shown under the commands.</summary>
+        public static System.Collections.Generic.IEnumerable<string> Info => DevMenu.Instance ? DevMenu.Instance.Info() : null;
+
+        /// <summary>The mod's colour.</summary>
+        public static UnityEngine.Color Accent => DevMenu.Accent;
     }
 }
 

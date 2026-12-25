@@ -4,10 +4,11 @@ using static BouncyCastle.Lang;
 
 namespace BouncyCastle
 {
-    internal sealed class DevMenu : MonoBehaviour
+    internal sealed partial class DevMenu : MonoBehaviour
     {
         internal static DevMenu Instance;
         internal bool IsOpen;
+        internal static readonly Color Accent = new Color(1,.74f,.14f);
         const int Count = 11;
         readonly DevPanel.Row[] rows = new DevPanel.Row[Count];
         readonly string[] info = new string[2];
@@ -96,6 +97,13 @@ namespace BouncyCastle
             catch (System.Exception ex) { Plugin.Log.LogError(ex); status = ex.Message; }
         }
 
+        static string[] Facts(CastleItem c) => new[]
+        {
+            c ? $"{Status(c.Pressure.State)}   Air {100*c.Air:0}%   {T("Inside","À bord")} {c.Riders.Count}   {T("Patches","Rustines")} {c.Pressure.Patches}" :
+                T("No castle","Aucun château"),
+            c ? $"{T("Last bounce","Dernier rebond")}   {c.LastSpeed:0.0} m/s   {c.LastHeight:0.00} m" : ""
+        };
+
         void OnGUI()
         {
             if (!IsOpen || !PlayerAvatar.instance || Event.current.type != EventType.Repaint) return;
@@ -105,11 +113,10 @@ namespace BouncyCastle
                 for (int i = 0; i < Count-1; i++) rows[i] = Label(i);
                 rows[10] = DevPanel.Row.Choice(Label(10),ModConfig.Strength.Value.ToString("0.00"));
                 var c = Nearest();
-                info[0] = c ? $"{Status(c.Pressure.State)}   Air {100*c.Air:0}%   {T("Inside","À bord")} {c.Riders.Count}   {T("Patches","Rustines")} {c.Pressure.Patches}" :
-                    T("No castle","Aucun château");
-                info[1] = c ? $"{T("Last bounce","Dernier rebond")}   {c.LastSpeed:0.0} m/s   {c.LastHeight:0.00} m" : "";
+                var facts = Facts(c);
+                info[0] = facts[0]; info[1] = facts[1];
             }
-            DevPanel.Draw(Title,new Color(1,.74f,.14f),null,rows,choice,null,status,info,
+            DevPanel.Draw(Title,Accent,null,rows,choice,null,status,info,
                 T("Up/Down choose   Left/Right strength   Enter run","Haut/Bas choisir   Gauche/Droite puissance   Entrée lancer"));
         }
     }

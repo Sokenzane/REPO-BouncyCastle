@@ -4,7 +4,9 @@
 
 # Bouncy Castle
 
-Adds a miniature bouncy castle to the R.E.P.O. shop. Hold **E** on it and you are inside a 16-metre room with a bouncing floor, a slide and two mushrooms. A teammate can pick the castle up and carry you around the level while you jump.
+**Adds a bouncy castle small enough to carry and big enough to jump in. Your friends bounce inside while you run from the monsters.**
+
+The castle is sold in the shop. Hold **E** on it and you are inside a 16-metre room with a bouncing floor, a slide and two mushrooms.
 
 Every player needs the mod, in the same version. The host's settings are used.
 

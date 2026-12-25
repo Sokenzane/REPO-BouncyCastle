@@ -1,7 +1,14 @@
 # Changelog
 
+[1.0.2](#102---2026-12-25)
 [1.0.1](#101---2026-12-24)
 [1.0.0](#100---2026-12-23)
+
+## [1.0.2] - 2026-12-25
+
+### Changed
+
+- New first line and introduction on the mod page. The mod itself is the same as 1.0.1.
 
 ## [1.0.1] - 2026-12-24
 

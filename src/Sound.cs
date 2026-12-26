@@ -59,6 +59,7 @@ namespace BouncyCastle
             var s = Model.Child(parent,"Castle sound").gameObject.AddComponent<AudioSource>();
             s.playOnAwake = false; s.spatialBlend = 1; s.dopplerLevel = 0;
             s.rolloffMode = AudioRolloffMode.Linear; s.minDistance = 2; s.maxDistance = 18;
+            if (AudioManager.instance && AudioManager.instance.SoundMasterGroup) s.outputAudioMixerGroup = AudioManager.instance.SoundMasterGroup; // follows the game's volume settings
             return s;
         }
 

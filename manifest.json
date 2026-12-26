@@ -1,6 +1,6 @@
 {
   "name": "BouncyCastle",
-  "version_number": "1.0.3",
+  "version_number": "1.0.4",
   "website_url": "https://github.com/Sokenzane/REPO-BouncyCastle",
   "description": "Adds a bouncy castle small enough to carry and big enough to jump in. Your friends bounce inside while you run from the monsters. Everyone needs the mod.",
   "dependencies": [

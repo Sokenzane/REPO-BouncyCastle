@@ -32,16 +32,28 @@ namespace BouncyCastle
 
         internal static bool Entry(Room room, out Vector3 feet)
         {
+            if (room.Tilted > 8)
+            {
+                // The pads are on a slope or on the ceiling. Drop in from the middle of the room.
+                for (int i = 0; i < 7; i++)
+                {
+                    float angle = i*Mathf.PI/3;
+                    feet = room.Center+Vector3.down*.8f + (i == 0 ? Vector3.zero : new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.6f);
+                    if (Clear(feet)) { Reserve(feet); return true; }
+                }
+                feet = default;
+                return false;
+            }
             foreach (var p in entries)
             {
-                feet = room.Origin+p;
+                feet = room.World(p);
                 if (Clear(feet)) { Reserve(feet); return true; }
             }
             // Extra players can enter through the open centre when all six pads are busy.
             for (int i = -3; i <= 3; i++)
             for (int j = 0; j <= 1; j++)
             {
-                feet = room.Origin + new Vector3(i,.05f,j*1.25f);
+                feet = room.World(new Vector3(i,.05f,j*1.25f));
                 if (Clear(feet)) { Reserve(feet); return true; }
             }
             feet = default;
@@ -137,7 +149,7 @@ namespace BouncyCastle
                 if (!obj || !obj.rb || obj.dead || obj.isPlayer || obj.gameObject == castle.gameObject ||
                     (SemiFunc.IsMultiplayer() && (!obj.photonView || obj.photonView.ViewID == 0))) continue;
                 var rb = obj.rb;
-                var p = rb.worldCenterOfMass - castle.Room.Origin;
+                var p = castle.Room.Local(rb.worldCenterOfMass);
                 if (Mathf.Abs(p.x) > 8 || Mathf.Abs(p.z) > 8 || p.y < -1 || p.y > 10 ||
                     obj.GetComponentInParent<PlayerDeathHead>() || obj.GetComponentInParent<PlayerAvatar>() ||
                     obj.GetComponentInParent<PlayerTumble>()) continue;

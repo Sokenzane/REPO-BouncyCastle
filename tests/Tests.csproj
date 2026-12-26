@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Rules.cs" Link="Rules.cs" />
+    <Compile Include="../src/Tilt.cs" Link="Tilt.cs" />
     <Compile Include="../src/Wire.cs" Link="Wire.cs" />
     <Reference Include="Photon3Unity3D" HintPath="$(REPOManagedDir)\Photon3Unity3D.dll" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(REPOManagedDir)\UnityEngine.CoreModule.dll" />

@@ -1,11 +1,29 @@
 # Changelog
 
+[1.1.0](#110---2026-12-26)
 [1.0.5](#105---2026-12-26)
 [1.0.4](#104---2026-12-26)
 [1.0.3](#103---2026-12-25)
 [1.0.2](#102---2026-12-25)
 [1.0.1](#101---2026-12-24)
 [1.0.0](#100---2026-12-23)
+
+## [1.1.0] - 2026-12-26
+
+Every player needs this version.
+
+### Added
+
+- The inside now moves with the castle. Walking, braking and turning lean the room. If the carrier turns the castle over, the room turns over too and everyone ends up on the canopy.
+- On a slope that is too steep, players fall over. Press Jump to get up once the room settles.
+- When the castle is put down, the room levels itself.
+- `MaxTilt` sets how far the room can tip, from 0 (level floor) to 180 degrees (full flip, the default). The host's setting is used.
+- The test menu can tip the room without a carrier.
+
+### Changed
+
+- While someone is inside, looking up or down no longer tips the castle in the carrier's hands. The game's rotate control does.
+- The solid roof now follows the canopy you see.
 
 ## [1.0.5] - 2026-12-26
 

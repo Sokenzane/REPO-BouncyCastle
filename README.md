@@ -17,6 +17,12 @@ Every player needs the mod, in the same version. The host's settings are used.
 3. Hold **Jump**, or press it just before you land, to bounce higher. Landing hard next to a friend sends them flying.
 4. To leave, walk through **EXIT / SORTIE** or hold E on the door. You come out beside the castle, wherever it is now.
 
+## Carrying your friends
+
+The room moves with the castle. Walk, brake or turn, and the floor leans. Turn the castle over with the game's rotate control, and everyone inside falls onto the canopy.
+
+On a steep slope players fall over; press Jump to get up once the room settles. Put the castle down and the room levels itself. The exit is closed while the room is tipped, but holding E on the door still works.
+
 ## Air, monsters and repairs
 
 The air bar shows what is left and hides while the castle is full. A full castle lasts two minutes with people inside. Aim at it from outside and **tap E** to pump, 5% per tap. An empty castle also refills by itself in a minute.
@@ -38,7 +44,7 @@ Monsters within 12 m hear an occupied castle, and one that stays beside it for 2
 <details>
 <summary>What happens to players and items</summary>
 
-- Bouncing, landing and tumbling inside do no damage. Shaking or throwing the castle makes the room sway and gives the players inside a small hop.
+- Bouncing, landing and tumbling inside do no damage. Shaking or throwing the castle also gives the players inside a small hop.
 - An empty castle fits in the inventory. With someone inside, it has to be carried.
 - Starting an extraction leaves everyone inside. If the extraction point takes the castle, they come out first.
 - When the last player leaves, items left inside come out too, beside the castle, at its last safe spot or in the truck.
@@ -62,7 +68,7 @@ All settings are in the BepInEx config (REPOConfig shows them in game).
 |---|---|
 | General | Enabled, Language (English), Volume (65%) |
 | Shop | PriceK (8), MaxInShop (1), MaxOwned (1) |
-| Bounce | Strength (1), MaxHeight (5 m), Shaking |
+| Bounce | Strength (1), MaxHeight (5 m), Shaking, MaxTilt (180°: 25 only leans, 0 keeps the floor level) |
 | Air | DrainSeconds (120), RefillSeconds (60), Patches (2), PunctureGraceSeconds (8), ImpactSpeed (15 m/s) |
 | Monsters | Radius (12 m), Interval (10 s) |
 | Developer | DevMenuEnabled, DevMenuKey (Delete) |
@@ -81,7 +87,7 @@ Set `Language` in the "1. General" section to `English` (default), `French` or `
 <details>
 <summary>Host test menu (off by default)</summary>
 
-Turn on `DevMenuEnabled` and press Delete, or use the optional [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) (**F9**). It can spawn a castle, change its air, puncture, burst, patch or shake it, and change the bounce strength.
+Turn on `DevMenuEnabled` and press Delete, or use the optional [Sokenzane Mods Dev Menu](https://thunderstore.io/c/repo/p/Sokenzane/Sokenzane_Mods_Dev_Menu/) (**F9**). It can spawn a castle, change its air, puncture, burst, patch, shake or tip it, and change the bounce strength.
 
 </details>
 

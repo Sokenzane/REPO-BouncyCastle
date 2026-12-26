@@ -27,6 +27,7 @@ namespace BouncyCastle
             yield return Line("patch", Actions, 8, Castle);
             yield return Line("shake", Actions, 9, Castle);
             yield return Make("air", Settings, () => "Air", () => Do(3 + air), () => air == 0 ? "100 %" : air == 1 ? "50 %" : "5 %", step => air = (air + step + 3) % 3, null, Castle);
+            yield return Make("tilt", Settings, () => Label(11), null, () => TiltName(Nearest()), step => ChangeTilt(Nearest(), step), null, Castle);
             yield return Make("strength", Settings, () => Label(10), null, () => ModConfig.Strength.Value.ToString("0.00"),
                 step => ModConfig.Strength.Value = UnityEngine.Mathf.Clamp(ModConfig.Strength.Value + step * .05f, .25f, 2), null, Ready);
         }

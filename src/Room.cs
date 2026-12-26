@@ -12,6 +12,13 @@ namespace BouncyCastle
         internal readonly BoxCollider Exit;
         internal readonly HashSet<Collider> Caps = new HashSet<Collider>(), Slide = new HashSet<Collider>();
         internal float Ceiling { get; private set; }
+        // The room turns around its middle. Colliders follow, gravity does not change.
+        internal static readonly Vector3 Middle = new Vector3(0,3.6f,0);
+        internal Vector3 Center => Origin+Middle;
+        internal Quaternion Rotation { get; private set; } = Quaternion.identity;
+        internal Vector3 Spin { get; private set; }
+        internal float Tilted => Vector3.Angle(Rotation*Vector3.up,Vector3.up);
+        readonly Rigidbody body;
         readonly Transform root, visuals, door, needle;
         readonly Skin skin;
         readonly List<Action<float>> resize = new List<Action<float>>();
@@ -24,6 +31,9 @@ namespace BouncyCastle
         {
             Origin = origin;
             root = Child(null, "Bouncy Castle room", origin);
+            body = root.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true; body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             visuals = Child(root, "Inside");
             visuals.gameObject.SetActive(false);
             Draw(visuals, "Room", Interior);
@@ -41,24 +51,37 @@ namespace BouncyCastle
             foreach (int z in new[] { -1, 1 })
             {
                 var light = LightAt(visuals, new Vector3(3*x, 5, 3*z), 11, 1.7f);
-                resize.Add(a => light.transform.localPosition = new Vector3(3*x, Ceiling * .73f, 3*z));
+                resize.Add(a => light.transform.localPosition = new Vector3(3*x, Ceiling * .61f, 3*z));
             }
 
-            Box(new Vector3(0,-.2f,0), new Vector3(16,.4f,16));
+            // Thick shells: a turning wall must not pass over a player in one physics step.
+            Box(new Vector3(0,-.6f,0), new Vector3(18,1.2f,18));
             Exit = Box(new Vector3(0,1.2f,6.1f), new Vector3(2.24f,2.6f,1));
             Exit.isTrigger = true;
-            var roof = Box(default, new Vector3(16,.8f,16));
-            resize.Add(a => roof.center = Vector3.up * (Ceiling + .4f));
+            // Four slanted panels follow the canopy, which becomes the floor upside down.
+            for (int i = 0; i < 4; i++)
+            {
+                var side = Quaternion.Euler(0,90*i,0);
+                var panel = Child(root,"Canopy").gameObject.AddComponent<BoxCollider>();
+                panel.size = new Vector3(8,1.2f,18);
+                resize.Add(a =>
+                {
+                    float peak = 4.1f+4.4f*a, eaves = 4+3.7f*a;
+                    var rot = side*Quaternion.Euler(0,0,-Mathf.Atan2(peak-eaves,6.8f)*Mathf.Rad2Deg);
+                    panel.transform.localRotation = rot;
+                    panel.transform.localPosition = side*new Vector3(3.4f,(peak+eaves)/2,0)+rot*Vector3.up*.6f;
+                });
+            }
             foreach (int sign in new[] { -1, 1 })
             {
                 var side = Box(default, Vector3.one);
                 var end = Box(default, Vector3.one);
                 resize.Add(a =>
                 {
-                    side.center = new Vector3(7.4f*sign, Ceiling/2, 0);
-                    end.center = new Vector3(0, Ceiling/2, 7.4f*sign);
-                    side.size = new Vector3(1.2f, Ceiling+.8f, 16);
-                    end.size = new Vector3(16, Ceiling+.8f, 1.2f);
+                    side.center = new Vector3(7.6f*sign, Ceiling/2, 0);
+                    end.center = new Vector3(0, Ceiling/2, 7.6f*sign);
+                    side.size = new Vector3(1.6f, Ceiling+.8f, 18);
+                    end.size = new Vector3(18, Ceiling+.8f, 1.6f);
                 });
                 Post(6.66f * sign, 6.66f, 1.2f);
                 Post(6.66f * sign, -6.66f, 1.2f);
@@ -187,13 +210,49 @@ namespace BouncyCastle
 
         internal void Sway(Vector3 angles) => visuals.localRotation = Quaternion.Euler(angles);
 
-        internal void Land(Vector3 world, float speed) => skin.Land(world-Origin,speed);
+        // Dents only exist in the deck.
+        internal void Land(Vector3 world, float speed)
+        {
+            var p = Local(world);
+            if (p.y < 3) skin.Land(p,speed);
+        }
+
+        internal Vector3 Local(Vector3 world) => root.InverseTransformPoint(world);
+        internal Vector3 World(Vector3 local) => root.TransformPoint(local);
+        Vector3 Pivot(Quaternion q) => Origin+Middle-q*Middle;
+
+        internal bool AtDoor(Vector3 world)
+        {
+            var p = Local(world)-Exit.center;
+            return Mathf.Abs(p.x) <= Exit.size.x/2 && Mathf.Abs(p.y) <= Exit.size.y/2 && Mathf.Abs(p.z) <= Exit.size.z/2;
+        }
+
+        // Speed of the vinyl at a point, so players ride a moving floor.
+        internal Vector3 SurfaceVelocity(Vector3 world) => Vector3.Cross(Spin,world-Center);
+
+        internal void Turn(Quaternion to, bool snap = false)
+        {
+            if (snap)
+            {
+                Spin = Vector3.zero; Rotation = to;
+                root.SetPositionAndRotation(Pivot(to),to);
+                body.position = Pivot(to); body.rotation = to;
+                Physics.SyncTransforms();
+                return;
+            }
+            if (to == Rotation && Spin == Vector3.zero) return;
+            (to*Quaternion.Inverse(Rotation)).ToAngleAxis(out float angle,out var axis);
+            if (angle > 180) angle -= 360;
+            Spin = Mathf.Abs(angle) < .001f ? Vector3.zero : axis*(angle*Mathf.Deg2Rad/Time.fixedDeltaTime);
+            Rotation = to;
+            body.MovePosition(Pivot(to)); body.MoveRotation(to);
+        }
 
         internal void Update(float air, bool visible, bool alarm)
         {
             if (previous != air)
             {
-                Ceiling = 3.45f + 3.70f*air;
+                Ceiling = 4.1f + 4.4f*air;
                 foreach (var apply in resize) apply(air);
                 previous = air;
             }

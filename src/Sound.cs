@@ -13,6 +13,21 @@ namespace BouncyCastle
         static readonly AudioSource[] voices = new AudioSource[20];
         static int next;
 
+        // The game's sliders start at 75%, which takes 3 dB off twice (effects, then master). This gives them back.
+        const float Boost = 1.99f;
+
+        /// <summary>Louder samples. Peaks above 0.7 are rounded off instead of clipped.</summary>
+        static float[] Loud(float[] samples, float boost)
+        {
+            var louder = new float[samples.Length];
+            for (int i = 0; i < louder.Length; i++)
+            {
+                float x = samples[i] * boost, size = Math.Abs(x);
+                louder[i] = size <= .7f ? x : Math.Sign(x) * (.7f + .3f * (float)Math.Tanh((size - .7f) / .3f));
+            }
+            return louder;
+        }
+
         static AudioClip Clip(Cue cue)
         {
             int id = (int)cue;
@@ -50,7 +65,7 @@ namespace BouncyCastle
                 last = rnd;
             }
             var clip = AudioClip.Create(cue.ToString(),samples.Length,1,Hz,false);
-            clip.SetData(samples,0); clip.hideFlags = HideFlags.HideAndDontSave;
+            clip.SetData(Loud(samples,Boost),0); clip.hideFlags = HideFlags.HideAndDontSave;
             return clips[id] = clip;
         }
 

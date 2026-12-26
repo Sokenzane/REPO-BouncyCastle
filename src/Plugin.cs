@@ -10,7 +10,7 @@ namespace BouncyCastle
     [BepInDependency("REPOLib", BepInDependency.DependencyFlags.HardDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "Sokenzane.BouncyCastle", Version = "1.0.4";
+        public const string Guid = "Sokenzane.BouncyCastle", Version = "1.0.5";
         internal static ManualLogSource Log;
 
         void Awake()

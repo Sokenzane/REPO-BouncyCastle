@@ -1,10 +1,16 @@
 # Changelog
 
+[1.0.5](#105---2026-12-26)
 [1.0.4](#104---2026-12-26)
 [1.0.3](#103---2026-12-25)
 [1.0.2](#102---2026-12-25)
 [1.0.1](#101---2026-12-24)
 [1.0.0](#100---2026-12-23)
+
+## [1.0.5] - 2026-12-26
+
+### Changed
+- Sounds are back to the loudness they had before 1.0.4, with the game's volume sliders at their default 75%. They still follow the sliders.
 
 ## [1.0.4] - 2026-12-26
 

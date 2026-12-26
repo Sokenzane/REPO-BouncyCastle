@@ -300,8 +300,62 @@ static class Program
         }
     }
 
+    static System.Numerics.Vector3 Down(float degrees, float heading)
+    {
+        double a = degrees*Math.PI/180, h = heading*Math.PI/180;
+        return new System.Numerics.Vector3((float)(Math.Sin(a)*Math.Cos(h)),-(float)Math.Cos(a),(float)(Math.Sin(a)*Math.Sin(h)));
+    }
+
+    static void Tilting()
+    {
+        const float dt = .02f;
+        float Settle(Tilt t, System.Numerics.Vector3 down, float max, float seconds)
+        {
+            for (float s = 0; s < seconds; s += dt)
+            {
+                var before = t.Rotation;
+                t.Step(Tilt.Target(t.Rotation,down,max),dt);
+                float moved = 2*(float)(Math.Acos(Math.Min(1,Math.Abs(System.Numerics.Quaternion.Dot(before,t.Rotation))))*180/Math.PI);
+                Check(moved <= Tilt.MaxRate*dt+.1f,"turns too fast");
+                Check(Math.Abs(t.Rotation.Length()-1) < .001f && !float.IsNaN(t.Rotation.X),"valid rotation");
+            }
+            return Tilt.Angle(t.Rotation);
+        }
+        for (int heading = 0; heading < 360; heading += 15)
+        {
+            Check(Settle(new Tilt(),Down(4,heading),180,1) < .1f,"small tilts ignored");
+            foreach (float angle in new[] { 20f,35,90,150,179,180 })
+            {
+                var t = new Tilt();
+                Check(Math.Abs(Settle(t,Down(angle,heading),180,4)-angle) < .5f,"follows the castle");
+                // The castle's own "down" ends up pointing at the ground.
+                var d = System.Numerics.Vector3.Transform(Down(angle,heading),t.Rotation);
+                Check(d.Y < -.999f,"right side down");
+                Check(Settle(t,Down(0,0),180,4) < .1f,"levels out");
+                Check(Settle(new Tilt(),Down(angle,heading),25,3) < 25.1f,"limit");
+                Check(Settle(new Tilt(),Down(angle,heading),0,3) < .1f,"off");
+            }
+        }
+        // A carrier turning on the spot leaves the room alone, even slightly tipped.
+        var still = new Tilt();
+        Settle(still,Down(0,0),180,1);
+        Check(still.Rotation == System.Numerics.Quaternion.Identity,"no spin");
+        var flip = new Tilt();
+        float time = 0;
+        while (Tilt.Angle(flip.Rotation) < 170 && time < 5) { flip.Step(Tilt.Target(flip.Rotation,Down(180,0),180),dt); time += dt; }
+        Check(time > 1.1f && time < 1.4f,"full flip takes "+time);
+        foreach (var (angle,steep) in new[] { (0f,false),(20,false),(35,true),(45,true),(55,true),(70,false),(90,false),(135,true),(180,false) })
+        {
+            var t = new Tilt(); Settle(t,Down(angle,0),180,4);
+            Check(Tilt.Steep(t.Rotation) == steep,"steep at "+angle);
+        }
+        var bad = Tilt.Target(flip.Rotation,default,180);
+        Check(bad == flip.Rotation,"no direction");
+    }
+
     static void Main()
     {
+        Tilting();
         ClimbAfterBounce();
         Snapshots();
         foreach (int fps in new[] { 30,60,144 }) { Air(fps); Damage(fps); Bounces(fps); }

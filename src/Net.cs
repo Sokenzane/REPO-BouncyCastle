@@ -9,14 +9,14 @@ namespace BouncyCastle
     internal sealed partial class Manager
     {
         const byte Code = 170;
-        const string Tag = "BouncyCastle/4";
-        enum Op { Hello, Sync, Begin, Finish, Exit, Impact, Kick, Noise, Sway, Cancel, Refresh }
+        const string Tag = "BouncyCastle/5";
+        enum Op { Hello, Sync, Begin, Finish, Exit, Impact, Kick, Noise, Sway, Cancel, Refresh, Tilt }
 
         static void Send(CastleItem c, ReceiverGroup group, Op op, int arg, object value)
         {
             if (!SemiFunc.IsMultiplayer() || !PhotonNetwork.InRoom || c.Id == 0) return;
             PhotonNetwork.RaiseEvent(Code,new object[] { Tag,c.Id,c.Epoch,(int)op,arg,value },
-                new RaiseEventOptions { Receivers = group }, op == Op.Impact ? SendOptions.SendUnreliable : SendOptions.SendReliable);
+                new RaiseEventOptions { Receivers = group }, op == Op.Impact || op == Op.Tilt ? SendOptions.SendUnreliable : SendOptions.SendReliable);
         }
 
         static void Broadcast(CastleItem c, Op op, int arg, object value) => Send(c,ReceiverGroup.Others,op,arg,value);
@@ -58,9 +58,13 @@ namespace BouncyCastle
                 state.Entries.Add(pair.Value.Entry);
             }
             Broadcast(c,Op.Sync,challenge,Wire.Pack(state));
+            // Repeated with each snapshot: a lost angle never lasts.
+            SendTilt(c);
             c.Dirty = false;
             c.NextSync = Time.unscaledTime + (c.Occupied || c.Air < 1 ? .35f : 1);
         }
+
+        internal static void SendTilt(CastleItem c) { if (c.Occupied) Broadcast(c,Op.Tilt,0,c.Tilted); }
 
         static void Sync(CastleItem c, Snapshot s)
         {
@@ -135,6 +139,7 @@ namespace BouncyCastle
                     case Op.Kick when data[5] is float power: Boost(c,arg,power); break;
                     case Op.Noise: PlayEffect(c,(Cue)arg); break;
                     case Op.Sway: Sway(c); break;
+                    case Op.Tilt when data[5] is Quaternion angle: c.ReceiveTilt(angle); break;
                 }
             }
             catch (Exception ex) { Plugin.Log.LogWarning(ex); }

@@ -7,7 +7,7 @@ namespace BouncyCastle
     {
         internal float JumpUntil, Boost, BoostUntil;
         float fallSpeed, cooldown, ceiling, pushAt;
-        Vector3 horizontal;
+        Vector3 horizontal, drift;
 
         internal void Step(CastleItem castle, int actor, Rigidbody rb, Bounds bounds, float gravity, PlayerController pc)
         {
@@ -16,9 +16,11 @@ namespace BouncyCastle
             var v = rb.linearVelocity;
             float dt = Time.fixedDeltaTime;
             float y = bounds.min.y;
-            float headroom = room.Origin.y + room.Ceiling - bounds.max.y - .15f;
+            // Whatever is above right now: the canopy, or the deck when the castle is upside down.
+            float headroom = Physics.SphereCast(bounds.center,.3f,Vector3.up,out var above,12,1,QueryTriggerInteraction.Ignore) ?
+                above.distance+.15f-bounds.extents.y : 12;
             Vector3 feet = new Vector3(bounds.center.x,y,bounds.center.z);
-            if ((feet-room.Origin).sqrMagnitude > 200) return;
+            if ((feet-room.Center).sqrMagnitude > 200) return;
 
             // Sample the surface before the solver cancels the vertical velocity.
             fallSpeed = Mathf.Max(fallSpeed,-v.y);
@@ -26,16 +28,19 @@ namespace BouncyCastle
                 .405f + Mathf.Max(0,-v.y)*dt, 1, QueryTriggerInteraction.Ignore) && hit.normal.y > .48f;
             bool jump = pc && JumpUntil > Time.time;
             bool boosted = BoostUntil > Time.time;
+            bool level = room.Tilted < 35;
             if (Time.time >= cooldown && v.y <= .45f && ground)
             {
                 bool mushroom = room.Caps.Contains(hit.collider);
-                bool slide = room.Slide.Contains(hit.collider);
+                bool slide = level && room.Slide.Contains(hit.collider);
                 float speed = fallSpeed;
                 fallSpeed = 0;
                 if (slide && !jump)
                 {
-                    v.z = Mathf.MoveTowards(v.z,7,dt*30);
-                    v.y = -v.z * hit.normal.z / hit.normal.y;
+                    var along = Vector3.ProjectOnPlane(room.Rotation*Vector3.forward,Vector3.up).normalized;
+                    float pace = Vector3.Dot(v,along), faster = Mathf.MoveTowards(pace,7,dt*30);
+                    v += along*(faster-pace);
+                    v.y = -faster * Vector3.Dot(hit.normal,along) / hit.normal.y;
                 }
                 else if (speed >= 1.8f || jump || boosted || mushroom)
                 {
@@ -58,6 +63,7 @@ namespace BouncyCastle
                     }
                 }
             }
+            if (pc) Carry(room,pc,feet,ground,hit.normal,gravity,dt);
             // The probe can still see the deck just after takeoff.
             v.y = Rules.LimitRise(ref ceiling,ground,Time.time < cooldown,y,v.y,headroom,dt);
             if (!ground && pc)
@@ -76,10 +82,27 @@ namespace BouncyCastle
                 {
                     v += n*(Mathf.Min(4,inward*.66f+.85f)*castle.Air - Vector3.Dot(v,n));
                     pushAt = Time.time+.18f;
+                    drift = Vector3.zero;
                 }
             }
             horizontal = Vector3.ProjectOnPlane(v,Vector3.up);
             rb.linearVelocity = v;
+        }
+
+        // Standing players hold their ground in the base game, whatever the slope.
+        // Its moving-platform speed lets them slide and still walk against it.
+        void Carry(Room room, PlayerController pc, Vector3 feet, bool ground, Vector3 normal, float gravity, float dt)
+        {
+            if (!ground) { drift = Vector3.MoveTowards(drift,Vector3.zero,dt*2); return; }
+            bool tilted = room.Tilted > 2 || room.Spin.sqrMagnitude > .01f;
+            if (tilted)
+            {
+                var slope = Vector3.ProjectOnPlane(Vector3.ProjectOnPlane(Vector3.down,normal),Vector3.up);
+                drift += slope*(gravity*.55f*dt);
+            }
+            drift = Vector3.ClampMagnitude(drift*Mathf.Exp(-(tilted ? 1.2f : 6)*dt),7);
+            if (!tilted && drift.sqrMagnitude < .04f) { drift = Vector3.zero; return; }
+            pc.OverridePlatformVelocity(Vector3.ClampMagnitude(room.SurfaceVelocity(feet),8)+drift);
         }
     }
 
@@ -128,7 +151,7 @@ namespace BouncyCastle
             c.Riders[actor].LastLand = Time.time;
             LandingEffect(c,pos,speed);
             Broadcast(c,Op.Impact,Mathf.RoundToInt(speed*10),pos);
-            if (speed < 9 || pos.y-c.Room.Origin.y > .3f) return;
+            if (speed < 9 || c.Room.Tilted > 20 || c.Room.Local(pos).y > .3f) return;
             foreach (var pair in c.Riders)
             {
                 if (pair.Key == actor || Time.time-pair.Value.LastLand < .3f) continue;

@@ -10,7 +10,7 @@ namespace BouncyCastle
     [BepInDependency("REPOLib", BepInDependency.DependencyFlags.HardDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "Sokenzane.BouncyCastle", Version = "1.0.5";
+        public const string Guid = "Sokenzane.BouncyCastle", Version = "1.1.0";
         internal static ManualLogSource Log;
 
         void Awake()
@@ -32,7 +32,7 @@ namespace BouncyCastle
     {
         internal static ConfigEntry<bool> Enabled, Shaking, DevMenuEnabled;
         internal static ConfigEntry<int> PriceK, MaxInShop, MaxOwned, Patches;
-        internal static ConfigEntry<float> Strength, MaxHeight, Drain, Refill, Radius, Interval, PunctureGraceSeconds, Threshold, Volume;
+        internal static ConfigEntry<float> Strength, MaxHeight, Drain, Refill, Radius, Interval, MaxTilt, PunctureGraceSeconds, Threshold, Volume;
         internal static ConfigEntry<string> DevMenuKey;
 
         internal static void Bind(ConfigFile file)
@@ -55,6 +55,8 @@ namespace BouncyCastle
             Strength = Option(Bounce, "Strength", 1f, "Bounce strength.", "Puissance", "Puissance du rebond.", new AcceptableValueRange<float>(.25f, 2));
             MaxHeight = Option(Bounce, "MaxHeight", 5f, "Maximum bounce height in metres.", "Hauteur maximale", "Hauteur maximale en mètres.", new AcceptableValueRange<float>(1, 5));
             Shaking = Option(Bounce, "Shaking", true, "Feel the miniature move.", "Secousses", "Ressentir les mouvements de la miniature.");
+            MaxTilt = Option(Bounce, "MaxTilt", 180f, "How far the inside tips when the castle is carried, in degrees. 180 allows a full flip, 25 only slopes, 0 keeps the floor level.",
+                "Bascule maximale", "Jusqu’où l’intérieur penche quand on porte le château, en degrés. 180 permet de le retourner, 25 le fait seulement pencher, 0 garde le sol droit.", new AcceptableValueRange<float>(0, 180));
             Drain = Option(Air, "DrainSeconds", 120f, "Seconds to empty while occupied.", "Autonomie", "Durée avant dégonflage complet en secondes.", new AcceptableValueRange<float>(10, 600));
             Refill = Option(Air, "RefillSeconds", 60f, "Seconds to refill when vacant.", "Gonflage", "Durée de gonflage à vide en secondes.", new AcceptableValueRange<float>(5, 600));
             Patches = Option(Air, "Patches", 2, "Repairs per castle per level.", "Rustines", "Réparations par château et par niveau.", new AcceptableValueRange<int>(0, 2));

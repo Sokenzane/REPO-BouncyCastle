@@ -9,7 +9,7 @@ namespace BouncyCastle
         internal static DevMenu Instance;
         internal bool IsOpen;
         internal static readonly Color Accent = new Color(1,.74f,.14f);
-        const int Count = 11;
+        const int Count = 12;
         readonly DevPanel.Row[] rows = new DevPanel.Row[Count];
         readonly string[] info = new string[2];
         int choice;
@@ -41,8 +41,17 @@ namespace BouncyCastle
             3 => "Air 100 %", 4 => "Air 50 %", 5 => "Air 5 %",
             6 => T("Puncture","Percer"), 7 => T("Burst","Faire éclater"),
             8 => T("Patch","Réparer"), 9 => T("Shake","Secouer"),
+            11 => T("Tip the room","Faire basculer la salle"),
             _ => T("Bounce strength","Puissance du rebond")
         };
+
+        // Stands in for a carrier, so the tilt can be tried alone.
+        static string TiltName(CastleItem c) => (c ? c.TestTilt : 0) switch
+        {
+            1 => "35°", 2 => "90°", 3 => "180°", 4 => T("Walking","Marche"), _ => T("Off","Non")
+        };
+
+        static void ChangeTilt(CastleItem c, int step) { if (c) c.TestTilt = (c.TestTilt+step+5)%5; }
 
         bool Run()
         {
@@ -70,6 +79,7 @@ namespace BouncyCastle
                     if (!c.Pressure.Repairable) return false;
                     c.Pressure.Patch(); break;
                 case 9: Manager.Shake(c); break;
+                case 11: ChangeTilt(c,1); break;
             }
             c.Dirty = true;
             return true;
@@ -91,6 +101,11 @@ namespace BouncyCastle
                 int delta = kb.leftArrowKey.wasPressedThisFrame ? -1 : kb.rightArrowKey.wasPressedThisFrame ? 1 : 0;
                 if (delta != 0) ModConfig.Strength.Value = Mathf.Clamp(ModConfig.Strength.Value+delta*.05f,.25f,2);
             }
+            if (choice == 11)
+            {
+                int delta = kb.leftArrowKey.wasPressedThisFrame ? -1 : kb.rightArrowKey.wasPressedThisFrame ? 1 : 0;
+                if (delta != 0) ChangeTilt(Nearest(),delta);
+            }
             if (!kb.enterKey.wasPressedThisFrame && !kb.numpadEnterKey.wasPressedThisFrame) return;
             DevPanel.Remember(Title,Label(choice));
             try { status = Run() ? Label(choice) : T("Unavailable","Indisponible"); }
@@ -110,14 +125,15 @@ namespace BouncyCastle
             if (Time.unscaledTime >= refresh)
             {
                 refresh = Time.unscaledTime+.15f;
-                for (int i = 0; i < Count-1; i++) rows[i] = Label(i);
+                for (int i = 0; i < 10; i++) rows[i] = Label(i);
                 rows[10] = DevPanel.Row.Choice(Label(10),ModConfig.Strength.Value.ToString("0.00"));
                 var c = Nearest();
+                rows[11] = DevPanel.Row.Choice(Label(11),TiltName(c));
                 var facts = Facts(c);
                 info[0] = facts[0]; info[1] = facts[1];
             }
             DevPanel.Draw(Title,Accent,null,rows,choice,null,status,info,
-                T("Up/Down choose   Left/Right strength   Enter run","Haut/Bas choisir   Gauche/Droite puissance   Entrée lancer"));
+                T("Up/Down choose   Left/Right change   Enter run","Haut/Bas choisir   Gauche/Droite modifier   Entrée lancer"));
         }
     }
 }

@@ -97,6 +97,12 @@ namespace BouncyCastle
                 if (!a || a.isDisabled || a.deadSet) { leaving.Add(pair.Key); continue; }
                 a.FallDamageResetSet(.5f);
                 if (Time.time-pair.Value.Since < 1.5f) continue;
+                // Too steep to stand: fall over, and stay down until a face of the room is a floor again.
+                if (c.Steep && a.tumble)
+                {
+                    if (!a.isTumbling && !a.tumble.isTumbling) a.tumble.TumbleSet(true,false);
+                    a.tumble.OverrideTumbleHold(.4f);
+                }
                 var point = BodyPosition(a);
                 if (Escaped(c,point) || AtDoor(c,point)) leaving.Add(pair.Key);
             }
@@ -106,20 +112,23 @@ namespace BouncyCastle
         static Vector3 BodyPosition(PlayerAvatar a) => a.tumble && a.tumble.isTumbling ? a.tumble.transform.position : a.transform.position;
         static bool Escaped(CastleItem c, Vector3 pos)
         {
-            var p = pos-c.Room.Origin;
+            var p = c.Room.Local(pos);
             return p.y < -1 || p.y > c.Room.Ceiling+1 || Mathf.Abs(p.x)>8 || Mathf.Abs(p.z)>8;
         }
-        static bool AtDoor(CastleItem c, Vector3 pos) => c.Room.Exit.bounds.Contains(pos);
+        // Nobody falls out through the door while the room tumbles. Holding E on it always works.
+        static bool AtDoor(CastleItem c, Vector3 pos) => c.Room.Tilted < 35 && c.Room.AtDoor(pos);
 
         internal static bool Enter(CastleItem c, PlayerAvatar a)
         {
             int id = Actor(a);
             if (!Host || !c.Available || Ending || !ModConfig.Enabled.Value || !c.Pressure.Open ||
-                a.isDisabled || a.deadSet || a.isTumbling || a.tumble && a.tumble.isTumbling || For(id) ||
-                !Travel.Entry(c.Room,out var entry)) return false;
+                a.isDisabled || a.deadSet || a.isTumbling || a.tumble && a.tumble.isTumbling || For(id)) return false;
+            if (!c.Occupied) c.SnapTilt();
+            if (!Travel.Entry(c.Room,out var entry)) return false;
             if (a.physGrabber && a.physGrabber.grabbed) a.physGrabber.OverrideGrabRelease(-1,.65f);
             c.Riders[id] = new Rider { Entry = entry, Return = a.transform.position, Since = Time.time };
             c.Dirty = true;
+            SendTilt(c);
             if (id == Local) Arrive(c,entry);
             return true;
         }
@@ -387,7 +396,7 @@ namespace BouncyCastle
             var ray = new Ray(cam.position,cam.forward);
             if (Inside)
             {
-                if (Inside.Room.Exit.Raycast(ray,out _,2) || Inside.Room.Exit.bounds.Contains(cam.position))
+                if (Inside.Room.Exit.Raycast(ray,out _,2) || Inside.Room.AtDoor(cam.position))
                 { target = Inside; kind = ActionKind.Leave; }
             }
             else if (!a.isTumbling && (!a.tumble || !a.tumble.isTumbling))

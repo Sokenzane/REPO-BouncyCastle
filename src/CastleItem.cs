@@ -46,6 +46,15 @@ namespace BouncyCastle
         Transform vinyl;
         float shape = -1, displayAir = -1;
         Condition seen;
+        readonly Tilt tilt = new Tilt();
+        Quaternion received = Quaternion.identity, sentTilt = Quaternion.identity;
+        Vector3 lastVelocity, push;
+        float rest, sendTiltAt;
+        bool touching;
+        readonly Dictionary<PhysGrabber, Quaternion> cameras = new Dictionary<PhysGrabber, Quaternion>();
+        internal int TestTilt;
+        internal bool Steep;
+        internal Quaternion Tilted => Q(tilt.Rotation);
         int patchCount;
 
         void Awake()
@@ -237,6 +246,7 @@ namespace BouncyCastle
 
         void FixedUpdate()
         {
+            TiltTick();
             if (!Host) return;
             if (Occupied && Position.y < -45) Evacuate(this);
             if (!Available || !ModConfig.Enabled.Value || !body || body.isKinematic) return;
@@ -256,7 +266,108 @@ namespace BouncyCastle
             }
         }
 
-        void OnCollisionStay(Collision _) => contact = true;
+        void OnCollisionStay(Collision _) => contact = touching = true;
+
+        static Quaternion Q(System.Numerics.Quaternion q) => new Quaternion(q.X,q.Y,q.Z,q.W);
+        static System.Numerics.Quaternion Q(Quaternion q) => new System.Numerics.Quaternion(q.x,q.y,q.z,q.w);
+
+        internal void ReceiveTilt(Quaternion q)
+        {
+            float size = q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;
+            if (!(size > .9f && size < 1.1f)) return;
+            received = q.normalized;
+        }
+
+        // "Down" as seen from the castle. Speeding up, braking and turning lean it like a glass of water.
+        Vector3 LocalDown()
+        {
+            if (TestTilt == 4)
+                return Quaternion.Euler(16*Mathf.Sin(4.1f*Time.time),0,20*Mathf.Sin(2.9f*Time.time))*Vector3.down;
+            if (TestTilt > 0) return Quaternion.Euler(0,0,TestTilt == 1 ? 35 : TestTilt == 2 ? 90 : 180)*Vector3.down;
+            var down = Vector3.down*9.81f-push;
+            // Put down, the castle levels itself, so the door is never stuck in the air.
+            return rest > .5f ? down : Quaternion.Inverse(body.rotation)*down;
+        }
+
+        float TiltLimit => CanShake ? ModConfig.MaxTilt.Value : 0;
+
+        internal void SnapTilt()
+        {
+            tilt.Rotation = System.Numerics.Quaternion.Identity;
+            tilt.Rotation = Tilt.Target(tilt.Rotation,N(LocalDown()),TiltLimit);
+            Room.Turn(Tilted,true);
+            Steep = Tilt.Steep(tilt.Rotation);
+        }
+
+        static System.Numerics.Vector3 N(Vector3 v) => new System.Numerics.Vector3(v.x,v.y,v.z);
+
+        void TiltTick()
+        {
+            if (Room == null) return;
+            float dt = Time.fixedDeltaTime;
+            if (!Host)
+            {
+                if (Manager.Inside != this)
+                {
+                    if (Tilted != received) { tilt.Rotation = Q(received); Room.Turn(received,true); }
+                    return;
+                }
+                tilt.Step(Q(received),dt,.07f,400);
+                Room.Turn(Tilted);
+                return;
+            }
+            if (body)
+            {
+                var acceleration = Vector3.ClampMagnitude((body.linearVelocity-lastVelocity)/dt,25);
+                lastVelocity = body.linearVelocity;
+                push = Vector3.Lerp(push,Vector3.ClampMagnitude(acceleration*.4f,3.4f),1-Mathf.Exp(-dt/.1f));
+                bool held = grab && grab.playerGrabbing.Count > 0;
+                rest = !held && (touching || body.IsSleeping()) ? rest+dt : 0;
+                touching = false;
+            }
+            if (!Occupied)
+            {
+                cameras.Clear();
+                Steep = false;
+                return;
+            }
+            HoldLevel();
+            tilt.Step(Tilt.Target(tilt.Rotation,N(LocalDown()),TiltLimit),dt);
+            Room.Turn(Tilted);
+            Steep = Tilt.Steep(tilt.Rotation);
+            if (Time.time >= sendTiltAt && Quaternion.Angle(sentTilt,Tilted) > .3f)
+            {
+                sendTiltAt = Time.time+.06f; sentTilt = Tilted;
+                Manager.SendTilt(this);
+            }
+        }
+
+        // A held object copies the carrier's camera, so looking down would tip the castle.
+        // With someone inside, only walking, turning and the game's rotate control move it.
+        void HoldLevel()
+        {
+            if (!grab || TiltLimit <= 0) { cameras.Clear(); return; }
+            foreach (var holder in grab.playerGrabbing)
+            {
+                if (!holder || !holder.playerAvatar || !holder.playerAvatar.localCamera) continue;
+                var now = holder.playerAvatar.localCamera.GetOverrideTransform().rotation;
+                if (cameras.TryGetValue(holder,out var before) && !holder.isRotating &&
+                    holder.cameraRelativeGrabbedForward.sqrMagnitude > .1f && holder.cameraRelativeGrabbedUp.sqrMagnitude > .1f)
+                {
+                    var turn = Quaternion.Euler(0,Mathf.DeltaAngle(before.eulerAngles.y,now.eulerAngles.y),0);
+                    var keep = Quaternion.Inverse(now)*turn*before;
+                    holder.cameraRelativeGrabbedForward = keep*holder.cameraRelativeGrabbedForward;
+                    holder.cameraRelativeGrabbedUp = keep*holder.cameraRelativeGrabbedUp;
+                    holder.cameraRelativeGrabbedRight = keep*holder.cameraRelativeGrabbedRight;
+                }
+                cameras[holder] = now;
+            }
+            // A new grab starts from its own camera, not from an old one.
+            stale.Clear();
+            foreach (var holder in cameras.Keys) if (!holder || !grab.playerGrabbing.Contains(holder)) stale.Add(holder);
+            foreach (var holder in stale) cameras.Remove(holder);
+        }
+        static readonly List<PhysGrabber> stale = new List<PhysGrabber>();
 
         void OnCollisionEnter(Collision collision)
         {
